@@ -13,6 +13,8 @@ Given a version number MAJOR.MINOR.PATCH, increment:
 
 
 ## [Unreleased]
+
+## [0.7.1] - 2026-12-07
 ### Fixed
 - public key refresh on a failed signature verification, which returned the cached key instead of fetching it again
 
