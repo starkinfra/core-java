@@ -80,7 +80,7 @@ public final class Parse{
 
     public static PublicKey getPublicKey(String sdkVersion, String apiVersion, String host, User user, String language, int timeout, Boolean refresh) throws Exception {
         PublicKey publicKey = Cache.starkPublicKey;
-        if (publicKey != null || refresh) {
+        if (publicKey != null && !refresh) {
             return publicKey;
         }
         HashMap<String, Object> query = new HashMap<>();
