@@ -29,6 +29,7 @@ public class TestParse {
         originalFetcher = Parse.fetcher;
         queries = new ArrayList<>();
         Cache.starkPublicKeys = null;
+        Cache.starkPublicKey = null;
         Parse.fetcher = (sdkVersion, apiVersion, host, user, language, timeout, query) -> {
             queries.add(query);
             return body;
@@ -39,6 +40,7 @@ public class TestParse {
     public void tearDown() {
         Parse.fetcher = originalFetcher;
         Cache.starkPublicKeys = null;
+        Cache.starkPublicKey = null;
     }
 
     private static String bodyOf(PrivateKey... privateKeys) {
@@ -58,6 +60,43 @@ public class TestParse {
 
     @Test
     public void testCachedKeyIsReusedWithoutRefresh() throws Exception {
+        PublicKey cached = new PrivateKey().publicKey();
+        Cache.starkPublicKey = cached;
+
+        PublicKey publicKey = Parse.getPublicKey("0.0.0", "v2", StarkHost.bank.toString(), null, "en-US", 15);
+
+        Assert.assertSame(cached, publicKey);
+        Assert.assertEquals(0, queries.size());
+    }
+
+    @Test
+    public void testFailedVerificationFetchesThePublicKeyAgain() throws Exception {
+        PublicKey stale = new PrivateKey().publicKey();
+        Cache.starkPublicKey = stale;
+        body = bodyOf(new PrivateKey());
+        String signature = Ecdsa.sign(content, new PrivateKey()).toBase64();
+
+        try {
+            verify(signature);
+            Assert.fail("a signature from an unknown key should be rejected");
+        } catch (InvalidSignatureError error) {
+            Assert.assertNotNull(Cache.starkPublicKey);
+            Assert.assertNotEquals(stale.toPem(), Cache.starkPublicKey.toPem());
+        }
+    }
+
+    @Test
+    public void testFetchAlsoFillsTheSingleKeyCache() throws Exception {
+        PrivateKey first = new PrivateKey();
+        body = bodyOf(first, new PrivateKey());
+
+        Parse.getPublicKeys("0.0.0", "v2", StarkHost.bank.toString(), null, "en-US", 15, false);
+
+        Assert.assertEquals(first.publicKey().toPem(), Cache.starkPublicKey.toPem());
+    }
+
+    @Test
+    public void testCachedListIsReusedWithoutRefresh() throws Exception {
         PublicKey cached = new PrivateKey().publicKey();
         Cache.starkPublicKeys = new ArrayList<>(Arrays.asList(cached));
 

@@ -12,6 +12,7 @@ import com.starkcore.user.User;
 
 import java.lang.reflect.Type;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 
@@ -74,6 +75,10 @@ public final class Parse{
         if (publicKeys != null && !refresh) {
             return publicKeys;
         }
+        // A key set in Cache.starkPublicKey by a caller (pre-warmed or pinned) is still honored.
+        if (Cache.starkPublicKey != null && !refresh) {
+            return new ArrayList<>(Arrays.asList(Cache.starkPublicKey));
+        }
         HashMap<String, Object> query = new HashMap<>();
         query.put("limit", "10");
         String content = fetcher.fetch(sdkVersion, apiVersion, host, user, language, timeout, query);
@@ -83,6 +88,7 @@ public final class Parse{
             publicKeys.add(PublicKey.fromPem(publicKey.getAsJsonObject().get("content").getAsString()));
         }
         Cache.starkPublicKeys = publicKeys;
+        Cache.starkPublicKey = publicKeys.isEmpty() ? null : publicKeys.get(0);
         return publicKeys;
     }
 
