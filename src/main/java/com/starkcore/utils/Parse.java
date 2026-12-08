@@ -63,32 +63,26 @@ public final class Parse{
     }
 
     public static PublicKey getPublicKey(String sdkVersion, String apiVersion, String host, User user, String language, int timeout, Boolean refresh) throws Exception {
-        List<PublicKey> publicKeys = getPublicKeys(sdkVersion, apiVersion, host, user, language, timeout, refresh);
-        if (publicKeys.isEmpty()) {
-            return null;
-        }
-        return publicKeys.get(0);
+        return getPublicKeys(sdkVersion, apiVersion, host, user, language, timeout, refresh).get(0);
     }
 
     public static List<PublicKey> getPublicKeys(String sdkVersion, String apiVersion, String host, User user, String language, int timeout, Boolean refresh) throws Exception {
-        List<PublicKey> publicKeys = Cache.starkPublicKeys;
-        if (publicKeys != null && !refresh) {
-            return publicKeys;
-        }
-        // A key set in Cache.starkPublicKey by a caller (pre-warmed or pinned) is still honored.
-        if (Cache.starkPublicKey != null && !refresh) {
-            return new ArrayList<>(Arrays.asList(Cache.starkPublicKey));
+        // Only the newest key is cached: an older key is trusted only while a fresh /public-key still lists it.
+        PublicKey cached = Cache.starkPublicKey;
+        if (cached != null && !refresh) {
+            return new ArrayList<>(Arrays.asList(cached));
         }
         HashMap<String, Object> query = new HashMap<>();
         query.put("limit", "10");
         String content = fetcher.fetch(sdkVersion, apiVersion, host, user, language, timeout, query);
         JsonObject contentJson = new Gson().fromJson(content, JsonObject.class);
-        publicKeys = new ArrayList<>();
+        List<PublicKey> publicKeys = new ArrayList<>();
         for (JsonElement publicKey : contentJson.get("publicKeys").getAsJsonArray()) {
             publicKeys.add(PublicKey.fromPem(publicKey.getAsJsonObject().get("content").getAsString()));
         }
-        Cache.starkPublicKeys = publicKeys;
-        Cache.starkPublicKey = publicKeys.isEmpty() ? null : publicKeys.get(0);
+        if (!publicKeys.isEmpty()) {
+            Cache.starkPublicKey = publicKeys.get(0);
+        }
         return publicKeys;
     }
 
