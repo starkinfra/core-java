@@ -13,6 +13,16 @@ Given a version number MAJOR.MINOR.PATCH, increment:
 
 
 ## [Unreleased]
+### Changed
+- signature verification tries the cached Stark public key first and, if it does not match, fetches up to 10 keys in a single request and tries each of them. Only the first usable key (readable and secp256k1) is cached, so a cached key stays trusted until a verification that it does not match fetches the list again
+
+### Fixed
+- signature verification skips a listed public key that the library cannot read or that is not secp256k1, instead of raising a raw exception
+- signature verification makes a single public key request, where a cold cache with no matching key made two
+- an empty list of public keys, or one without a usable key, discards the cached key and ends in InvalidSignatureError; a transport error keeps the cached key
+- a public key response that is not JSON or has no list of `publicKeys` raises UnknownError instead of a raw exception
+- a signature with a zero `r` or `s`, or one not below the curve order, raises InvalidSignatureError without any request; a negative INTEGER does too only with assertions enabled (`-ea`), otherwise it costs one request before InvalidSignatureError
+- InputErrors from an HTTP 400 without `errors`, or with a body that is not a JSON object, has an empty list instead of raising a NullPointerException or a JsonSyntaxException; in the second case getMessage() no longer contains the body
 
 ## [0.7.1] - 2026-12-07
 ### Fixed
