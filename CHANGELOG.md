@@ -13,6 +13,8 @@ Given a version number MAJOR.MINOR.PATCH, increment:
 
 
 ## [Unreleased]
+
+## [0.8.0] - 2026-12-11
 ### Changed
 - signature verification tries the cached Stark public key first and, if it does not match, fetches up to 10 keys in a single request and tries each of them. Only the first usable key (readable and secp256k1) is cached, so a cached key stays trusted until a verification that it does not match fetches the list again
 
